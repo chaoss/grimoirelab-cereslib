@@ -43,6 +43,11 @@ class Events(object):
     PROJECT_1 = "project_1"
     PERCEVAL_UUID = "perceval_uuid"
 
+    # Custom metadata fields added by GrimoireELK from projects.json
+    CUSTOM_METADATA_PREFIX = "cm_"
+    # Internal list with the custom metadata of each event
+    CUSTOM_METADATA = "custom_metadata"
+
     SH_AUTHOR_ID = "author_id"
     SH_AUTHOR_ORG_NAME = "author_org_name"
     SH_AUTHOR_NAME = "author_name"
@@ -96,6 +101,11 @@ class Events(object):
         df_columns[Events.PROJECT].append(project_item[Events.PROJECT])
         df_columns[Events.PROJECT_1].append(project_item[Events.PROJECT_1])
 
+        # Custom metadata of the project (`meta` in projects.json)
+        custom_metadata = {field: value for field, value in project_item.items()
+                           if field.startswith(Events.CUSTOM_METADATA_PREFIX)}
+        df_columns[Events.CUSTOM_METADATA].append(custom_metadata)
+
     def _add_sh_info(self, df_columns, item):
         # Add the grimoire_creation_date to the raw item
         # It is used for getting the right affiliation
@@ -131,6 +141,7 @@ class Events(object):
         df_columns[Events.GRIMOIRE_CREATION_DATE] = []
         df_columns[Events.PROJECT] = []
         df_columns[Events.PROJECT_1] = []
+        df_columns[Events.CUSTOM_METADATA] = []
         df_columns[Events.PERCEVAL_UUID] = []
 
         # SortigHat information
@@ -157,6 +168,15 @@ class Events(object):
         events[Events.GRIMOIRE_CREATION_DATE] = df_columns[Events.GRIMOIRE_CREATION_DATE]
         events[Events.PROJECT] = df_columns[Events.PROJECT]
         events[Events.PROJECT_1] = df_columns[Events.PROJECT_1]
+
+        # Each project can define different custom metadata fields, so the
+        # events of a project without one of them leave it empty. Object
+        # columns keep those values as None instead of turning them into NaN.
+        custom_metadata = df_columns[Events.CUSTOM_METADATA]
+        fields = sorted({field for metadata in custom_metadata for field in metadata})
+        for field in fields:
+            events[field] = pandas.Series([metadata.get(field) for metadata in custom_metadata],
+                                          index=events.index, dtype=object)
 
         events[Events.PERCEVAL_UUID] = df_columns[Events.PERCEVAL_UUID]
 
