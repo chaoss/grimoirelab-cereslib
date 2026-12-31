@@ -1,0 +1,12 @@
+---
+title: Project custom metadata in Git events
+category: fixed
+author: Tanmay Baranwal <baranwaltanmay16@gmail.com>
+issue: null
+notes: >
+  The Git eventizer only kept the `project` and `project_1`
+  fields of each item's project, so the custom metadata fields
+  (`cm_*`) defined in the `meta` section of `projects.json`
+  were missing from the indexes built with it, like GrimoireELK's
+  areas of code index. They are now added to the events. Events
+  from projects that don't define a field leave it empty.
